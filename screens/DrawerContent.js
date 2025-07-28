@@ -19,12 +19,12 @@ const menuItems = [
   {
     title: "Apply Latin Honor",
     icon: require("../assets/latinhonor.png"),
-    screen: "LatinHonor",
+    screen: "LatinHonors",
   },
   {
     title: "Application Status",
     icon: require("../assets/status.png"),
-    screen: "Status",
+    screen: "ApplicationStatus",
   },
 ];
 

@@ -5,31 +5,35 @@ import { createStackNavigator } from "@react-navigation/stack";
 
 import LoginScreen from "./screens/LoginScreen";
 import HomeScreen from "./screens/HomeScreen";
-import ViewPortfolio from "./screens/ViewPortfolio";
+import ViewPortfolio from "./screens/ViewPortfolio"; 
 import DrawerContent from "./screens/DrawerContent";
+import ApplicationStatus from "./screens/ApplicationStatus";
+import LatinHonors from "./screens/LatinHonors";
 import ApplicationforDeans from "./screens/ApplicationforDeans";
 
 const Stack = createStackNavigator();
 const Drawer = createDrawerNavigator();
 
-// ✅ Drawer navigator with both Home and ViewPortfolio
+// Drawer navigator with both Home and ViewPortfolio
 const DrawerNavigator = () => (
   <Drawer.Navigator
     initialRouteName="Home"
     drawerContent={(props) => <DrawerContent {...props} />}
     screenOptions={{ headerShown: true }}
   >
-    <Drawer.Screen name="Home" component={HomeScreen} options={{ title: "" }} />
-    <Drawer.Screen name="ViewPortfolio" component={ViewPortfolio} />
     <Drawer.Screen
-      name="ApplicationforDeans"
-      component={ApplicationforDeans}
-      options={{ title: "" }}
+      name="Home"
+      component={HomeScreen}
+      options={{ title: "" }} // This hides the "Home" title in the top bar
     />
+    <Drawer.Screen name="ViewPortfolio" component={ViewPortfolio} />
+    <Drawer.Screen name="ApplicationforDeans" component={ApplicationforDeans} />
+    <Drawer.Screen name="ApplicationStatus" component={ApplicationStatus} />
+    <Drawer.Screen name="LatinHonors" component={LatinHonors} />
   </Drawer.Navigator>
 );
 
-// ✅ Main navigation container
+// Main navigation container
 export default function App() {
   return (
     <NavigationContainer>

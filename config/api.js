@@ -1,4 +1,4 @@
-const BASE_URL = "http://192.168.254.100:3000"; // For Laravel API
+const BASE_URL = "http://192.168.18.250:3000"; // For Laravel API
 const OCR_URL = "http://192.168.254.100:5000"; // For Flask OCR API
 const COE_OCR_URL = "http://192.168.254.106:5001"; // for flask COR
 
