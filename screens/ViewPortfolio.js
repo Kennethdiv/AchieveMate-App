@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useCallback } from "react";
 import {
   View,
   Text,
@@ -12,6 +12,7 @@ import Icon from "react-native-vector-icons/MaterialCommunityIcons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import styles from "../styles";
 import { BASE_URL } from "../config/api";
+import { useFocusEffect } from "@react-navigation/native";
 
 export default function ViewPortfolio() {
   const [user, setUser] = useState(null);
@@ -25,43 +26,45 @@ export default function ViewPortfolio() {
   const [selectedYear, setSelectedYear] = useState("");
   const [searchTitle, setSearchTitle] = useState("");
 
-  useEffect(() => {
-    const fetchData = async () => {
-      try {
-        const storedUserId = await AsyncStorage.getItem("userId");
-        if (!storedUserId) {
-          console.warn("⚠️ No userId found in AsyncStorage.");
-          return;
-        }
-
-        setUserId(storedUserId);
-
-        const [resUser, resCert, resBadges, resAchieve] = await Promise.all([
-          fetch(`${BASE_URL}/user/${storedUserId}`),
-          fetch(`${BASE_URL}/certificates/${storedUserId}`),
-          fetch(`${BASE_URL}/badges/${storedUserId}`),
-          fetch(`${BASE_URL}/achievements/${storedUserId}`),
-        ]);
-
-        const [dataUser, dataCert, dataBadges, dataAchieve] = await Promise.all([
-          resUser.json(),
-          resCert.json(),
-          resBadges.json(),
-          resAchieve.json(),
-        ]);
-
-        if (resUser.ok) setUser(dataUser);
-        if (resCert.ok) setCertificates(dataCert);
-        if (resBadges.ok) setBadges(dataBadges);
-        if (resAchieve.ok) setAchievements(dataAchieve);
-
-      } catch (err) {
-        console.error("❌ Error fetching data:", err.message);
+  const fetchData = useCallback(async () => {
+    try {
+      const storedUserId = await AsyncStorage.getItem("userId");
+      if (!storedUserId) {
+        console.warn("⚠️ No userId found in AsyncStorage.");
+        return;
       }
-    };
 
-    fetchData();
+      setUserId(storedUserId);
+
+      const [resUser, resCert, resBadges, resAchieve] = await Promise.all([
+        fetch(`${BASE_URL}/user/${storedUserId}`),
+        fetch(`${BASE_URL}/certificates/${storedUserId}`),
+        fetch(`${BASE_URL}/badges/${storedUserId}`),
+        fetch(`${BASE_URL}/achievements/${storedUserId}`),
+      ]);
+
+      const [dataUser, dataCert, dataBadges, dataAchieve] = await Promise.all([
+        resUser.json(),
+        resCert.json(),
+        resBadges.json(),
+        resAchieve.json(),
+      ]);
+
+      if (resUser.ok) setUser(dataUser);
+      if (resCert.ok) setCertificates(dataCert);
+      if (resBadges.ok) setBadges(dataBadges);
+      if (resAchieve.ok) setAchievements(dataAchieve);
+    } catch (err) {
+      console.error("❌ Error fetching data:", err.message);
+    }
   }, []);
+
+  // Refresh on screen focus
+  useFocusEffect(
+    useCallback(() => {
+      fetchData();
+    }, [fetchData])
+  );
 
   const filteredCertificates = certificates.filter(cert =>
     (!selectedYear || cert.date_granted.includes(selectedYear)) &&
@@ -86,7 +89,25 @@ export default function ViewPortfolio() {
       <View style={styles.portfolioProfileContainer}>
         {/* Profile Header */}
         <View style={styles.profileRow}>
-          <Image source={require("../assets/Diwata.jpg")} style={styles.profileImage} />
+          {user?.profilepic ? (
+            <Image
+              source={{ uri: `data:image/jpeg;base64,${user.profilepic}` }}
+              style={styles.profileImage}
+            />
+          ) : (
+            <View
+              style={[
+                styles.profileImage,
+                {
+                  backgroundColor: "#ccc",
+                  alignItems: "center",
+                  justifyContent: "center",
+                },
+              ]}
+            >
+              <Text style={{ color: "#555" }}>No Image</Text>
+            </View>
+          )}
           <View style={styles.profileTextContainer}>
             <Text style={styles.portfolioName}>
               {user ? `${user.firstname} ${user.middlename} ${user.lastname}` : "Loading..."}
@@ -209,6 +230,58 @@ export default function ViewPortfolio() {
             )}
           </TouchableOpacity>
         </Modal>
+
+        <View style={styles.sectionDivider} />
+
+        {/* Badges Section */}
+        {badges.length > 0 && (
+          <>
+            <View style={styles.sectionHeaderRow}>
+              <Text style={styles.portfolioContactHeader}>Badges</Text>
+            </View>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={{ paddingHorizontal: 16, marginVertical: 10 }}
+            >
+              {badges.map((badge, index) => (
+                <View
+                  key={index}
+                  style={{
+                    alignItems: "center",
+                    marginRight: 16,
+                    backgroundColor: "#f2f2f2",
+                    padding: 10,
+                    borderRadius: 10,
+                  }}
+                >
+                  <Image
+                    source={{
+                      uri: badge.badge.startsWith("http")
+                        ? badge.badge
+                        : `data:image/png;base64,${badge.badge}`,
+                    }}
+                    style={{ width: 60, height: 60 }}
+                    resizeMode="contain"
+                  />
+                  <Text
+                    style={{
+                      marginTop: 6,
+                      fontSize: 13,
+                      fontWeight: "bold",
+                      color: "#333",
+                      textAlign: "center",
+                      width: 70,
+                    }}
+                    numberOfLines={2}
+                  >
+                    {badge.badgetitle}
+                  </Text>
+                </View>
+              ))}
+            </ScrollView>
+          </>
+        )}
 
         <View style={styles.sectionDivider} />
 

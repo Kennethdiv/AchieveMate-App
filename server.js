@@ -3,12 +3,15 @@ const mysql = require("mysql2");
 const bcrypt = require("bcryptjs");
 const session = require("express-session");
 const cors = require("cors");
+const multer = require("multer");
+
 const app = express();
 const port = 3000;
 
 // Middleware
 app.use(cors({ origin: "*", credentials: true }));
 app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
 
 app.use(
   session({
@@ -35,16 +38,17 @@ db.connect((err) => {
   }
 });
 
+// Multer setup for profile picture uploads (stored in memory)
+const storage = multer.memoryStorage();
+const upload = multer({ storage });
+
 // 🔐 LOGIN
 app.post("/login", (req, res) => {
   const { username, password } = req.body;
 
   const query = "SELECT * FROM login WHERE username = ?";
   db.query(query, [username], async (err, results) => {
-    if (err) {
-      console.error("❌ Login query error:", err.message);
-      return res.status(500).json({ message: "Internal server error" });
-    }
+    if (err) return res.status(500).json({ message: "Internal server error" });
 
     if (results.length === 0) {
       return res.status(401).json({ success: false, message: "Invalid credentials" });
@@ -53,10 +57,7 @@ app.post("/login", (req, res) => {
     const user = results[0];
 
     if (user.usertype !== "Student") {
-      return res.status(403).json({
-        success: false,
-        message: "Access denied: Only students are allowed.",
-      });
+      return res.status(403).json({ success: false, message: "Access denied: Only students are allowed." });
     }
 
     try {
@@ -67,19 +68,13 @@ app.post("/login", (req, res) => {
 
       const lookupQuery = "SELECT userId FROM studentmanagement WHERE Login_id = ?";
       db.query(lookupQuery, [user.Login_id], (lookupErr, lookupRes) => {
-        if (lookupErr) {
-          console.error("❌ Error fetching userId:", lookupErr.message);
-          return res.status(500).json({ message: "Database lookup error" });
-        }
+        if (lookupErr) return res.status(500).json({ message: "Database lookup error" });
 
         if (lookupRes.length === 0) {
-          console.warn(`⚠️ No student record found for Login_id: ${user.Login_id}`);
           return res.status(404).json({ message: "Student profile not found" });
         }
 
         const userId = lookupRes[0].userId;
-        console.log("✅ Login successful. Returning userId:", userId);
-
         req.session.user = {
           username: user.username,
           usertype: user.usertype,
@@ -95,7 +90,6 @@ app.post("/login", (req, res) => {
         });
       });
     } catch (err) {
-      console.error("❌ Password verification error:", err.message);
       return res.status(500).json({ message: "Server error during password check" });
     }
   });
@@ -104,114 +98,112 @@ app.post("/login", (req, res) => {
 // 🚪 LOGOUT
 app.post("/logout", (req, res) => {
   req.session.destroy((err) => {
-    if (err) {
-      console.error("❌ Logout failed:", err.message);
-      return res.status(500).json({ message: "Logout failed" });
-    }
-    console.log("✅ User logged out successfully");
+    if (err) return res.status(500).json({ message: "Logout failed" });
     res.json({ success: true, message: "Logged out successfully" });
   });
 });
 
-// 📢 POSTS
+// 📢 GET POSTS
 app.get("/post", (req, res) => {
   const query = `
-    SELECT 
-      Post_id, 
-      Title, 
-      Announcement, 
-      Start_date,
-      End_date,
-      TO_BASE64(image) AS image
+    SELECT Post_id, Title, Announcement, Start_date, End_date, TO_BASE64(image) AS image
     FROM post
   `;
-
   db.query(query, (err, results) => {
-    if (err) {
-      console.error("❌ Error fetching announcements:", err.message);
-      return res.status(500).json({ message: "Database error" });
-    }
-
+    if (err) return res.status(500).json({ message: "Database error" });
     res.json(results);
   });
 });
 
-// 👤 STUDENT PROFILE BY userId
+// 👤 GET USER PROFILE
 app.get("/user/:userId", (req, res) => {
   const userId = req.params.userId;
-
-  const query = "SELECT * FROM studentmanagement WHERE userId = ?";
+  const query = `
+    SELECT *, TO_BASE64(profilepic) AS profilepic
+    FROM studentmanagement
+    WHERE userId = ?
+  `;
   db.query(query, [userId], (err, results) => {
-    if (err) {
-      console.error("❌ Error fetching user details:", err.message);
-      return res.status(500).json({ message: "Database error" });
-    }
-
-    if (results.length === 0) {
-      return res.status(404).json({ message: "User not found" });
-    }
-
+    if (err) return res.status(500).json({ message: "Database error" });
+    if (results.length === 0) return res.status(404).json({ message: "User not found" });
     res.json(results[0]);
   });
 });
 
-// 📜 CERTIFICATES BY userId
+// 📜 GET CERTIFICATES
 app.get("/certificates/:userId", (req, res) => {
-  const { userId } = req.params;
-
   const query = `
     SELECT certi_id, title, date_granted, TO_BASE64(certi) AS certi
     FROM certificate
     WHERE userId = ?
   `;
-
-  db.query(query, [userId], (err, results) => {
-    if (err) {
-      console.error("❌ Error fetching certificates:", err.message);
-      return res.status(500).json({ message: "Database error" });
-    }
-
+  db.query(query, [req.params.userId], (err, results) => {
+    if (err) return res.status(500).json({ message: "Database error" });
     res.json(results);
   });
 });
 
-// 🏅 BADGES BY userId
+// 🏅 GET BADGES
 app.get("/badges/:userId", (req, res) => {
-  const { userId } = req.params;
-
   const query = `
     SELECT badge_id, badgetitle, badgetype, TO_BASE64(badge) AS badge
     FROM badges
     WHERE userId = ?
   `;
-
-  db.query(query, [userId], (err, results) => {
-    if (err) {
-      console.error("❌ Error fetching badges:", err.message);
-      return res.status(500).json({ message: "Database error" });
-    }
-
+  db.query(query, [req.params.userId], (err, results) => {
+    if (err) return res.status(500).json({ message: "Database error" });
     res.json(results);
   });
 });
 
-// 🏆 HONORS (Achievements) BY userId
+// 🏆 GET HONORS
 app.get("/achievements/:userId", (req, res) => {
-  const { userId } = req.params;
-
   const query = `
-    SELECT title, description 
-    FROM honors 
+    SELECT title, description
+    FROM honors
     WHERE userId = ?
   `;
-
-  db.query(query, [userId], (err, results) => {
-    if (err) {
-      console.error("❌ Error fetching honors:", err.message);
-      return res.status(500).json({ message: "Database error (honors)" });
-    }
-
+  db.query(query, [req.params.userId], (err, results) => {
+    if (err) return res.status(500).json({ message: "Database error (honors)" });
     res.json(results);
+  });
+});
+
+// ✏️ UPDATE PROFILE (info only)
+app.put("/update-profile/:userId", (req, res) => {
+  const { userId } = req.params;
+  const { firstname, middlename, lastname, contact, email } = req.body;
+
+  const query = `
+    UPDATE studentmanagement
+    SET firstname = ?, middlename = ?, lastname = ?, contact = ?, email = ?
+    WHERE userId = ?
+  `;
+  db.query(query, [firstname, middlename, lastname, contact, email, userId], (err, result) => {
+    if (err) return res.status(500).json({ message: "Database error" });
+    if (result.affectedRows === 0) return res.status(404).json({ message: "User not found or no changes made" });
+    res.json({ success: true, message: "Profile updated successfully" });
+  });
+});
+
+// 📸 UPDATE PROFILE PICTURE ONLY
+app.put("/update-profile-pic/:userId", upload.single("profilepic"), (req, res) => {
+  const { userId } = req.params;
+  const profilepic = req.file?.buffer;
+
+  if (!profilepic) {
+    return res.status(400).json({ message: "No image uploaded" });
+  }
+
+  const query = `
+    UPDATE studentmanagement
+    SET profilepic = ?
+    WHERE userId = ?
+  `;
+  db.query(query, [profilepic, userId], (err, result) => {
+    if (err) return res.status(500).json({ message: "Database error" });
+    if (result.affectedRows === 0) return res.status(404).json({ message: "User not found" });
+    res.json({ success: true, message: "Profile picture updated successfully" });
   });
 });
 

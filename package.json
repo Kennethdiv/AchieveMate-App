@@ -10,6 +10,7 @@
     "web": "expo start --web"
   },
   "dependencies": {
+    "@react-native-async-storage/async-storage": "2.1.2",
     "@react-navigation/drawer": "^7.5.3",
     "@react-navigation/native": "^7.1.14",
     "@react-navigation/stack": "^7.4.2",
@@ -19,10 +20,14 @@
     "cors": "^2.8.5",
     "expo": "~53.0.17",
     "expo-checkbox": "~4.1.4",
+    "expo-document-picker": "~13.1.6",
+    "expo-file-system": "~18.1.11",
     "expo-image-picker": "~16.1.4",
+    "expo-print": "~14.1.4",
     "expo-status-bar": "~2.2.3",
     "express": "^5.1.0",
     "express-session": "^1.18.1",
+    "multer": "^2.0.2",
     "mysql2": "^3.14.2",
     "react": "19.0.0",
     "react-native": "0.79.5",
@@ -32,11 +37,7 @@
     "react-native-reanimated": "~3.17.4",
     "react-native-safe-area-context": "^5.5.1",
     "react-native-screens": "^4.11.1",
-    "react-native-vector-icons": "^10.2.0",
-    "expo-file-system": "~18.1.11",
-    "expo-print": "~14.1.4",
-    "expo-document-picker": "~13.1.6",
-    "@react-native-async-storage/async-storage": "2.1.2"
+    "react-native-vector-icons": "^10.2.0"
   },
   "devDependencies": {
     "@babel/core": "^7.20.0",
