@@ -66,7 +66,7 @@ app.post("/login", (req, res) => {
         return res.status(401).json({ success: false, message: "Invalid credentials" });
       }
 
-      const lookupQuery = "SELECT userId FROM studentmanagement WHERE Login_id = ?";
+      const lookupQuery = "SELECT userId FROM student_manage WHERE Login_id = ?";
       db.query(lookupQuery, [user.Login_id], (lookupErr, lookupRes) => {
         if (lookupErr) return res.status(500).json({ message: "Database lookup error" });
 
@@ -120,7 +120,7 @@ app.get("/user/:userId", (req, res) => {
   const userId = req.params.userId;
   const query = `
     SELECT *, TO_BASE64(profilepic) AS profilepic
-    FROM studentmanagement
+    FROM student_manage
     WHERE userId = ?
   `;
   db.query(query, [userId], (err, results) => {
@@ -175,7 +175,7 @@ app.put("/update-profile/:userId", (req, res) => {
   const { firstname, middlename, lastname, contact, email } = req.body;
 
   const query = `
-    UPDATE studentmanagement
+    UPDATE student_manage
     SET firstname = ?, middlename = ?, lastname = ?, contact = ?, email = ?
     WHERE userId = ?
   `;
@@ -196,7 +196,7 @@ app.put("/update-profile-pic/:userId", upload.single("profilepic"), (req, res) =
   }
 
   const query = `
-    UPDATE studentmanagement
+    UPDATE student_manage
     SET profilepic = ?
     WHERE userId = ?
   `;

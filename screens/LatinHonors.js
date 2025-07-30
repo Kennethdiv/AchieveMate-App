@@ -6,6 +6,8 @@ import {
   TouchableOpacity,
   Alert,
   ScrollView,
+  KeyboardAvoidingView,
+  Platform,
 } from "react-native";
 import * as DocumentPicker from "expo-document-picker";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -111,60 +113,64 @@ export default function LatinHonors() {
   );
 
   return (
-    <ScrollView contentContainerStyle={styles.staticContainer}>
-      <View style={[styles.card]}>
-        <Text style={styles.welcomeText}>🎓 Apply for Latin Honors</Text>
-        <Text style={styles.infoText}>
-          Please provide your GPA, a short justification, and upload the required documents.
-        </Text>
-
-        {/* GPA Field */}
-        <Text style={styles.uploadLabel}>GPA *</Text>
-        <TextInput
-          style={[styles.input, styles.blueField]}
-          placeholder="e.g. 1.25"
-          keyboardType="numeric"
-          value={gpa}
-          onChangeText={setGpa}
-        />
-
-        {/* Reason Field */}
-        <Text style={styles.uploadLabel}>Reason *</Text>
-        <TextInput
-          style={[
-            styles.input,
-            styles.blueField,
-            { height: 90, textAlignVertical: "top" },
-          ]}
-          placeholder="Explain why you deserve to be recognized."
-          multiline
-          value={reason}
-          onChangeText={setReason}
-        />
-
-        {/* Upload Section */}
-        <View style={[styles.uploadContainer, { marginTop: 25 }]}>
-          <Text style={[styles.uploadLabel, { marginBottom: 12, fontWeight: "bold", fontSize: 16 }]}>
-            Upload Required Documents
+    <KeyboardAvoidingView
+      style={{ flex: 1 }}
+      behavior={Platform.OS === "ios" ? "padding" : undefined}
+    >
+      <ScrollView
+        contentContainerStyle={[styles.staticContainer, { paddingBottom: 50, flexGrow: 1 }]}
+        keyboardShouldPersistTaps="handled"
+      >
+        <View style={[styles.card]}>
+          <Text style={styles.welcomeText}>🎓 Apply for Latin Honors</Text>
+          <Text style={styles.infoText}>
+            Please provide your GPA, a short justification, and upload the required documents.
           </Text>
 
-          {renderUploadField("Complete Grades (PDF)", gradesFile, setGradesFile)}
-          {renderUploadField("Good Moral Character Certificate", moralFile, setMoralFile)}
-          {renderUploadField("OJT Certificate", ojtFile, setOjtFile, false)}
-          {renderUploadField("Barangay Clearance", brgyFile, setBrgyFile)}
+          <Text style={styles.uploadLabel}>GPA *</Text>
+          <TextInput
+            style={[styles.input, styles.blueField]}
+            placeholder="e.g. 1.25"
+            keyboardType="numeric"
+            value={gpa}
+            onChangeText={setGpa}
+          />
+
+          <Text style={styles.uploadLabel}>Reason *</Text>
+          <TextInput
+            style={[
+              styles.input,
+              styles.blueField,
+              { height: 90, textAlignVertical: "top" },
+            ]}
+            placeholder="Explain why you deserve to be recognized."
+            multiline
+            value={reason}
+            onChangeText={setReason}
+          />
+
+          <View style={[styles.uploadContainer, { marginTop: 25 }]}>
+            <Text style={[styles.uploadLabel, { marginBottom: 12, fontWeight: "bold", fontSize: 16 }]}>
+              Upload Required Documents
+            </Text>
+
+            {renderUploadField("Complete Grades (PDF)", gradesFile, setGradesFile)}
+            {renderUploadField("Good Moral Character Certificate", moralFile, setMoralFile)}
+            {renderUploadField("OJT Certificate", ojtFile, setOjtFile, false)}
+            {renderUploadField("Barangay Clearance", brgyFile, setBrgyFile)}
+          </View>
+
+          <TouchableOpacity
+            style={[styles.blueButton, { marginTop: 25 }]}
+            onPress={handleSubmit}
+            disabled={isSubmitting}
+          >
+            <Text style={styles.buttonText}>
+              {isSubmitting ? "Submitting..." : "Submit Application"}
+            </Text>
+          </TouchableOpacity>
         </View>
-
-        {/* Submit */}
-        <TouchableOpacity
-          style={[styles.blueButton, { marginTop: 25 }]}
-          onPress={handleSubmit}
-          disabled={isSubmitting}
-        >
-          <Text style={styles.buttonText}>
-            {isSubmitting ? "Submitting..." : "Submit Application"}
-          </Text>
-        </TouchableOpacity>
-      </View>
-    </ScrollView>
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 }
