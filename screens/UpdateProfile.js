@@ -23,7 +23,7 @@ export default function UpdateProfile() {
     email: "",
   });
 
-  const [profilePic, setProfilePic] = useState(null); // base64 or URI
+  const [profilePic, setProfilePic] = useState(null);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [userId, setUserId] = useState(null);
@@ -131,7 +131,6 @@ export default function UpdateProfile() {
         body: formData,
       });
 
-      // Use try-catch for .json() parsing to avoid unexpected HTML errors
       let result;
       try {
         result = await response.json();
@@ -159,61 +158,83 @@ export default function UpdateProfile() {
   }
 
   return (
-    <ScrollView contentContainerStyle={styles.staticContainer}>
-      <View style={styles.card}>
-        <Text style={styles.welcomeText}>📝 Update Profile</Text>
-        <Text style={styles.infoText}>Edit your personal information below.</Text>
-
-        {/* Profile Picture */}
-        <TouchableOpacity onPress={pickImage} style={{ alignItems: "center", marginBottom: 16 }}>
-          {profilePic ? (
-            <Image
-              source={{ uri: profilePic }}
-              style={{ width: 100, height: 100, borderRadius: 50, marginBottom: 8 }}
-            />
-          ) : (
-            <View
-              style={{
-                width: 100,
-                height: 100,
-                borderRadius: 50,
-                backgroundColor: "#ccc",
-                alignItems: "center",
-                justifyContent: "center",
-                marginBottom: 8,
-              }}
-            >
-              <Text>No Image</Text>
-            </View>
-          )}
-          <Text style={{ color: "#0249AD" }}>Tap to change profile picture</Text>
-        </TouchableOpacity>
-
-        {/* Input Fields */}
-        {["firstname", "middlename", "lastname", "contact", "email"].map((field) => (
-          <View key={field} style={{ width: "100%", marginBottom: 12 }}>
-            <Text style={styles.uploadLabel}>
-              {field.charAt(0).toUpperCase() + field.slice(1)}
-            </Text>
-            <TextInput
-              style={[styles.input, styles.blueField]}
-              placeholder={`Enter your ${field}`}
-              value={form[field]}
-              onChangeText={(text) => handleChange(field, text)}
-            />
-          </View>
-        ))}
-
-        <TouchableOpacity
-          style={[styles.blueButton, { marginTop: 20 }]}
-          onPress={handleSubmit}
-          disabled={submitting}
-        >
-          <Text style={styles.buttonText}>
-            {submitting ? "Updating..." : "Save Changes"}
+    <View style={{ flex: 1, backgroundColor: "#f4f4f4" }}>
+      <ScrollView
+        contentContainerStyle={{
+          flexGrow: 1,
+          alignItems: "center",
+          paddingVertical: 40,
+        }}
+      >
+        <View style={styles.card}>
+          <Text style={styles.welcomeText}>📝 Update Profile</Text>
+          <Text style={styles.infoText}>
+            Edit your personal information below.
           </Text>
-        </TouchableOpacity>
-      </View>
-    </ScrollView>
+
+          {/* Profile Picture */}
+          <TouchableOpacity
+            onPress={pickImage}
+            style={{ alignItems: "center", marginBottom: 16 }}
+          >
+            {profilePic ? (
+              <Image
+                source={{ uri: profilePic }}
+                style={{
+                  width: 100,
+                  height: 100,
+                  borderRadius: 50,
+                  marginBottom: 8,
+                }}
+              />
+            ) : (
+              <View
+                style={{
+                  width: 100,
+                  height: 100,
+                  borderRadius: 50,
+                  backgroundColor: "#ccc",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  marginBottom: 8,
+                }}
+              >
+                <Text>No Image</Text>
+              </View>
+            )}
+            <Text style={{ color: "#0249AD" }}>
+              Tap to change profile picture
+            </Text>
+          </TouchableOpacity>
+
+          {/* Input Fields */}
+          {["firstname", "middlename", "lastname", "contact", "email"].map(
+            (field) => (
+              <View key={field} style={{ width: "100%", marginBottom: 12 }}>
+                <Text style={styles.uploadLabel}>
+                  {field.charAt(0).toUpperCase() + field.slice(1)}
+                </Text>
+                <TextInput
+                  style={[styles.input, styles.blueField]}
+                  placeholder={`Enter your ${field}`}
+                  value={form[field]}
+                  onChangeText={(text) => handleChange(field, text)}
+                />
+              </View>
+            )
+          )}
+
+          <TouchableOpacity
+            style={[styles.blueButton, { marginTop: 20 }]}
+            onPress={handleSubmit}
+            disabled={submitting}
+          >
+            <Text style={styles.buttonText}>
+              {submitting ? "Updating..." : "Save Changes"}
+            </Text>
+          </TouchableOpacity>
+        </View>
+      </ScrollView>
+    </View>
   );
 }

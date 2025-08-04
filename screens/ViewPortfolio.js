@@ -8,7 +8,6 @@ import {
   Modal,
   TextInput,
 } from "react-native";
-import Icon from "react-native-vector-icons/MaterialCommunityIcons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import styles from "../styles";
 import { BASE_URL } from "../config/api";
@@ -16,25 +15,21 @@ import { useFocusEffect } from "@react-navigation/native";
 
 export default function ViewPortfolio() {
   const [user, setUser] = useState(null);
-  const [userId, setUserId] = useState(null);
   const [certificates, setCertificates] = useState([]);
   const [badges, setBadges] = useState([]);
   const [achievements, setAchievements] = useState([]);
-  const [showFilterModal, setShowFilterModal] = useState(false);
   const [fullscreenImage, setFullscreenImage] = useState(null);
   const [fullscreenDetails, setFullscreenDetails] = useState({});
+
   const [selectedYear, setSelectedYear] = useState("");
   const [searchTitle, setSearchTitle] = useState("");
+  const [searchBadge, setSearchBadge] = useState("");
+  const [searchHonor, setSearchHonor] = useState("");
 
   const fetchData = useCallback(async () => {
     try {
       const storedUserId = await AsyncStorage.getItem("userId");
-      if (!storedUserId) {
-        console.warn("⚠️ No userId found in AsyncStorage.");
-        return;
-      }
-
-      setUserId(storedUserId);
+      if (!storedUserId) return;
 
       const [resUser, resCert, resBadges, resAchieve] = await Promise.all([
         fetch(`${BASE_URL}/user/${storedUserId}`),
@@ -59,7 +54,6 @@ export default function ViewPortfolio() {
     }
   }, []);
 
-  // Refresh on screen focus
   useFocusEffect(
     useCallback(() => {
       fetchData();
@@ -69,6 +63,10 @@ export default function ViewPortfolio() {
   const filteredCertificates = certificates.filter(cert =>
     (!selectedYear || cert.date_granted.includes(selectedYear)) &&
     (!searchTitle || cert.title.toLowerCase().includes(searchTitle.toLowerCase()))
+  );
+
+  const filteredBadges = badges.filter(b =>
+    !searchBadge || b.badgetitle.toLowerCase().includes(searchBadge.toLowerCase())
   );
 
   const honorsList = [
@@ -84,41 +82,34 @@ export default function ViewPortfolio() {
     })),
   ];
 
+  const filteredHonorsList = honorsList.filter(item =>
+    !searchHonor || item.title.toLowerCase().includes(searchHonor.toLowerCase())
+  );
+
   return (
     <ScrollView contentContainerStyle={styles.scrollContainer}>
       <View style={styles.portfolioProfileContainer}>
-        {/* Profile Header */}
-        <View style={styles.profileRow}>
+        {/* --- Profile Section --- */}
+        <View style={styles.bannerBackground} />
+        <View style={styles.profileCenterWrapper}>
           {user?.profilepic ? (
             <Image
               source={{ uri: `data:image/jpeg;base64,${user.profilepic}` }}
-              style={styles.profileImage}
+              style={styles.circularProfileImage}
             />
           ) : (
-            <View
-              style={[
-                styles.profileImage,
-                {
-                  backgroundColor: "#ccc",
-                  alignItems: "center",
-                  justifyContent: "center",
-                },
-              ]}
-            >
+            <View style={styles.circularProfileFallback}>
               <Text style={{ color: "#555" }}>No Image</Text>
             </View>
           )}
-          <View style={styles.profileTextContainer}>
-            <Text style={styles.portfolioName}>
-              {user ? `${user.firstname} ${user.middlename} ${user.lastname}` : "Loading..."}
-            </Text>
-            <Text style={styles.portfolioSubtitle}>
-              {user?.program || "Program"} | {user?.track || "Track"}
-            </Text>
-            <Text style={styles.portfolioSubtitle}>Batch of {user?.Year || "Year"}</Text>
-          </View>
+          <Text style={styles.portfolioName}>
+            {user ? `${user.firstname} ${user.middlename} ${user.lastname}` : "Loading..."}
+          </Text>
+          <Text style={styles.portfolioSubtitle}>
+            {user?.program || "Program"} | {user?.track || "Track"}
+          </Text>
+          <Text style={styles.portfolioSubtitle}>Batch of {user?.Year || "Year"}</Text>
         </View>
-
         <Text style={styles.portfolioBio}>
           Welcome to your student portfolio. Your personal, academic, and achievement details will appear here.
         </Text>
@@ -132,42 +123,27 @@ export default function ViewPortfolio() {
 
         <View style={styles.sectionDivider} />
 
-        {/* Certifications */}
+        {/* Certificates */}
         <View style={styles.sectionHeaderRow}>
-          <Text style={styles.portfolioContactHeader}>Certifications</Text>
-          <TouchableOpacity onPress={() => setShowFilterModal(true)}>
-            <Icon name="filter-outline" size={22} color="#0249AD" />
-          </TouchableOpacity>
+          <Text style={styles.portfolioContactHeader}>Certificates</Text>
         </View>
 
-        {/* Filter Modal */}
-        <Modal visible={showFilterModal} transparent animationType="slide">
-          <View style={{ flex: 1, justifyContent: "center", backgroundColor: "rgba(0,0,0,0.5)", padding: 20 }}>
-            <View style={{ backgroundColor: "white", borderRadius: 10, padding: 20 }}>
-              <Text style={{ fontWeight: "bold", fontSize: 16, marginBottom: 10 }}>Filter Certificates</Text>
-              <Text style={{ marginTop: 10 }}>Year:</Text>
-              <TextInput
-                style={{ borderWidth: 1, borderColor: "#ccc", borderRadius: 6, padding: 8, marginBottom: 10 }}
-                placeholder="e.g. 2024"
-                keyboardType="numeric"
-                value={selectedYear}
-                onChangeText={setSelectedYear}
-              />
-              <Text>Title:</Text>
-              <TextInput
-                style={{ borderWidth: 1, borderColor: "#ccc", borderRadius: 6, padding: 8 }}
-                placeholder="Search by title"
-                value={searchTitle}
-                onChangeText={setSearchTitle}
-              />
-              <TouchableOpacity onPress={() => setShowFilterModal(false)} style={{ marginTop: 15 }}>
-                <Text style={{ color: "#0249AD", textAlign: "right" }}>Apply Filter</Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        </Modal>
+        <View style={{ paddingHorizontal: 16 }}>
+          <TextInput
+            placeholder="Filter by title..."
+            value={searchTitle}
+            onChangeText={setSearchTitle}
+            style={styles.input}
+          />
+          <TextInput
+            placeholder="Filter by year..."
+            value={selectedYear}
+            onChangeText={setSelectedYear}
+            keyboardType="numeric"
+            style={styles.input}
+          />
+        </View>
 
-        {/* Certifications Grid */}
         {filteredCertificates.length === 0 ? (
           <Text style={{ textAlign: "center", color: "#aaa" }}>No certifications match your filters.</Text>
         ) : (
@@ -197,13 +173,8 @@ export default function ViewPortfolio() {
           </View>
         )}
 
-        {/* Fullscreen Certificate Modal */}
-        <Modal
-          visible={!!fullscreenImage}
-          transparent
-          animationType="fade"
-          onRequestClose={() => setFullscreenImage(null)}
-        >
+        {/* Fullscreen Modal */}
+        <Modal visible={!!fullscreenImage} transparent animationType="fade" onRequestClose={() => setFullscreenImage(null)}>
           <TouchableOpacity
             style={{
               flex: 1,
@@ -220,12 +191,8 @@ export default function ViewPortfolio() {
                   source={{ uri: fullscreenImage }}
                   style={{ width: "90%", height: "70%", resizeMode: "contain", marginBottom: 20 }}
                 />
-                <Text style={{ color: "#fff", fontSize: 16, fontWeight: "bold" }}>
-                  {fullscreenDetails.title}
-                </Text>
-                <Text style={{ color: "#ccc", fontSize: 14 }}>
-                  Issued on: {fullscreenDetails.date}
-                </Text>
+                <Text style={{ color: "#fff", fontSize: 16, fontWeight: "bold" }}>{fullscreenDetails.title}</Text>
+                <Text style={{ color: "#ccc", fontSize: 14 }}>Issued on: {fullscreenDetails.date}</Text>
               </>
             )}
           </TouchableOpacity>
@@ -233,54 +200,50 @@ export default function ViewPortfolio() {
 
         <View style={styles.sectionDivider} />
 
-        {/* Badges Section */}
-        {badges.length > 0 && (
-          <>
-            <View style={styles.sectionHeaderRow}>
-              <Text style={styles.portfolioContactHeader}>Badges</Text>
-            </View>
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={{ paddingHorizontal: 16, marginVertical: 10 }}
-            >
-              {badges.map((badge, index) => (
-                <View
-                  key={index}
-                  style={{
-                    alignItems: "center",
-                    marginRight: 16,
-                    backgroundColor: "#f2f2f2",
-                    padding: 10,
-                    borderRadius: 10,
+        {/* Badges */}
+        <View style={styles.sectionHeaderRow}>
+          <Text style={styles.portfolioContactHeader}>Badges</Text>
+        </View>
+
+        <View style={{ paddingHorizontal: 16 }}>
+          <TextInput
+            placeholder="Filter badges by title..."
+            value={searchBadge}
+            onChangeText={setSearchBadge}
+            style={styles.input}
+          />
+        </View>
+
+        {filteredBadges.length > 0 ? (
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, marginVertical: 10 }}>
+            {filteredBadges.map((badge, index) => (
+              <View
+                key={index}
+                style={{
+                  alignItems: "center",
+                  marginRight: 16,
+                  backgroundColor: "#f2f2f2",
+                  padding: 10,
+                  borderRadius: 10,
+                }}
+              >
+                <Image
+                  source={{
+                    uri: badge.badge.startsWith("http")
+                      ? badge.badge
+                      : `data:image/png;base64,${badge.badge}`,
                   }}
-                >
-                  <Image
-                    source={{
-                      uri: badge.badge.startsWith("http")
-                        ? badge.badge
-                        : `data:image/png;base64,${badge.badge}`,
-                    }}
-                    style={{ width: 60, height: 60 }}
-                    resizeMode="contain"
-                  />
-                  <Text
-                    style={{
-                      marginTop: 6,
-                      fontSize: 13,
-                      fontWeight: "bold",
-                      color: "#333",
-                      textAlign: "center",
-                      width: 70,
-                    }}
-                    numberOfLines={2}
-                  >
-                    {badge.badgetitle}
-                  </Text>
-                </View>
-              ))}
-            </ScrollView>
-          </>
+                  style={{ width: 60, height: 60 }}
+                  resizeMode="contain"
+                />
+                <Text style={{ marginTop: 6, fontSize: 13, fontWeight: "bold", color: "#333", textAlign: "center", width: 70 }} numberOfLines={2}>
+                  {badge.badgetitle}
+                </Text>
+              </View>
+            ))}
+          </ScrollView>
+        ) : (
+          <Text style={{ textAlign: "center", color: "#aaa" }}>No badges match your filter.</Text>
         )}
 
         <View style={styles.sectionDivider} />
@@ -290,13 +253,22 @@ export default function ViewPortfolio() {
           <Text style={styles.portfolioContactHeader}>Honors & Achievements</Text>
         </View>
 
-        {honorsList.length === 0 ? (
-          <Text style={{ textAlign: "center", color: "#aaa" }}>
-            No honors or achievements yet.
+        <View style={{ paddingHorizontal: 16 }}>
+          <TextInput
+            placeholder="Filter honors or achievements..."
+            value={searchHonor}
+            onChangeText={setSearchHonor}
+            style={styles.input}
+          />
+        </View>
+
+        {filteredHonorsList.length === 0 ? (
+          <Text style={{ textAlign: "center", color: "#aaa", marginTop: 10 }}>
+            No honors or achievements match your filter.
           </Text>
         ) : (
           <View style={{ paddingHorizontal: 16, marginTop: 10 }}>
-            {honorsList.map((item, index) => (
+            {filteredHonorsList.map((item, index) => (
               <View
                 key={index}
                 style={{

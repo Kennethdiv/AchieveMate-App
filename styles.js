@@ -413,5 +413,32 @@ export default StyleSheet.create({
     fontWeight: "bold",
     fontSize: 16,
   },
+  bannerBackground: {
+  height: 120,
+  backgroundColor: "#0249AD",
+  borderTopLeftRadius: 16,
+  borderTopRightRadius: 16,
+  },
+  profileCenterWrapper: {
+    alignItems: "center",
+    marginTop: -50,
+  },
+  circularProfileImage: {
+    width: 100,
+    height: 100,
+    borderRadius: 50,
+    borderWidth: 4,
+    borderColor: "#fff",
+  },
+  circularProfileFallback: {
+    width: 100,
+    height: 100,
+    borderRadius: 50,
+    borderWidth: 4,
+    borderColor: "#fff",
+    backgroundColor: "#ccc",
+    alignItems: "center",
+    justifyContent: "center",
+  },
   // (rest of styles continue here...)
 });
